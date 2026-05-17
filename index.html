@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMIS — Administrador de Insumos y Suministros</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ════════════════════════════════════════════════
+   AMIS — DESIGN SYSTEM
+   Aesthetic: Heavy Industrial / Mining HMI Panel
+   Palette: Anthracite · Oxide Orange · Steel Yellow · Hazard
+════════════════════════════════════════════════ */
+:root {
+  --iron:       #0d0d0d;
+  --charcoal:   #141414;
+  --steel-dark: #1c1c1c;
+  --steel-mid:  #252525;
+  --steel-light:#2e2e2e;
+  --plate:      #363636;
+  --rust:       #c0440a;
+  --rust-light: #e05518;
+  --oxide:      #8b3000;
+  --amber:      #f0a500;
+  --amber-dim:  #8c5f00;
+  --yellow:     #f5d000;
+  --hazard:     #f5d000;
+  --steel-blue: #4a7fa5;
+  --acid-green: #6dbe45;
+  --red-alert:  #d62b2b;
+  --text-bright:#f0ece0;
+  --text-mid:   #9e9888;
+  --text-dim:   #585248;
+  --border-raw: #3a3530;
+  --border-hot: #c0440a;
+  --rivet:      #4a4540;
+  --shadow-deep: 0 8px 32px rgba(0,0,0,0.7);
+
+  --font-head: 'Barlow Condensed', sans-serif;
+  --font-mono: 'Share Tech Mono', monospace;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+/* Noise / grain overlay */
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:9998; opacity:0.6;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-head);
+  background: var(--iron);
+  color: var(--text-bright);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Diagonal hazard stripe background pattern */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 28px,
+      rgba(240,165,0,0.018) 28px,
+      rgba(240,165,0,0.018) 30px
+    );
+  pointer-events:none; z-index:0;
+}
+
+.app {
+  position:relative; z-index:1;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 28px 80px;
+}
+
+/* ─────────────────── HEADER ─────────────────── */
+.site-header {
+  display:flex; align-items:stretch; justify-content:space-between;
+  border-bottom: 3px solid var(--rust);
+  margin-bottom: 0;
+  background: var(--charcoal);
+  margin: 0 -28px;
+  padding: 0 28px;
+  position: relative;
+}
+
+/* left accent stripe */
+.site-header::before {
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:6px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--hazard) 0px, var(--hazard) 14px,
+    var(--iron) 14px, var(--iron) 22px
+  );
+}
+
+.header-left {
+  display:flex; align-items:center; gap:20px;
+  padding: 18px 0 18px 16px;
+}
+
+.logo-emblem {
+  width:54px; height:54px;
+  background: var(--rust);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px;
+  flex-shrink:0;
+  position:relative;
+  box-shadow: 0 0 20px rgba(192,68,10,0.5);
+  animation: emblem-pulse 4s ease-in-out infinite;
+}
+
+@keyframes emblem-pulse {
+  0%,100% { box-shadow: 0 0 20px rgba(192,68,10,0.5); }
+  50% { box-shadow: 0 0 36px rgba(192,68,10,0.8); }
+}
+
+.logo-text-block { line-height:1; }
+.logo-name {
+  font-size:38px; font-weight:900; letter-spacing:6px;
+  color: var(--text-bright);
+  text-transform:uppercase;
+  font-style:italic;
+  line-height:1;
+}
+.logo-name span { color:var(--rust-light); }
+.logo-tagline {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim);
+  letter-spacing:2px; text-transform:uppercase;
+  margin-top:4px;
+}
+
+.header-right {
+  display:flex; align-items:center; gap:0;
+}
+
+.hmi-block {
+  display:flex; flex-direction:column; justify-content:center;
+  padding: 0 22px;
+  border-left: 1px solid var(--border-raw);
+  min-width:120px;
+}
+
+.hmi-label {
+  font-family:var(--font-mono);
+  font-size:9px; letter-spacing:2px;
+  color:var(--text-dim); text-transform:uppercase;
+  margin-bottom:4px;
+}
+
+.hmi-value {
+  font-family:var(--font-mono);
+  font-size:16px; font-weight:700;
+  color:var(--acid-green);
+  letter-spacing:1px;
+}
+
+.hmi-value.blink { animation: blink-green 1.2s step-end infinite; }
+@keyframes blink-green {
+  0%,100% { color:var(--acid-green); }
+  50% { color:var(--text-dim); }
+}
+
+.status-led {
+  width:10px; height:10px; border-radius:50%;
+  display:inline-block; margin-right:6px;
+  background:var(--acid-green);
+  box-shadow:0 0 8px var(--acid-green);
+  animation: led-pulse 2s ease-in-out infinite;
+}
+
+@keyframes led-pulse {
+  0%,100% { opacity:1; }
+  50% { opacity:0.3; }
+}
+
+/* ─────────────────── TABS ─────────────────── */
+.tabs-bar {
+  display:flex; gap:0;
+  background: var(--charcoal);
+  margin: 0 -28px;
+  padding: 0 28px;
+  border-bottom: 2px solid var(--border-raw);
+  position: sticky; top:0; z-index:100;
+}
+
+.tab-btn {
+  display:flex; align-items:center; gap:10px;
+  padding:14px 28px;
+  background:transparent; border:none;
+  color:var(--text-dim);
+  font-family:var(--font-head);
+  font-size:15px; font-weight:700;
+  letter-spacing:2px; text-transform:uppercase;
+  cursor:pointer;
+  border-bottom:3px solid transparent;
+  margin-bottom:-2px;
+  transition:all 0.15s;
+  position:relative;
+  white-space: nowrap;
+}
+
+.tab-btn:hover { color:var(--text-mid); background:var(--steel-dark); }
+
+.tab-btn.active {
+  color:var(--hazard);
+  border-bottom-color:var(--rust);
+  background:var(--steel-dark);
+}
+
+.tab-btn.active::after {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:var(--rust);
+}
+
+.tab-icon { font-size:16px; }
+
+.tab-badge {
+  font-family:var(--font-mono);
+  font-size:10px;
+  background:var(--plate);
+  color:var(--text-dim);
+  padding:2px 6px; border-radius:2px;
+  letter-spacing:1px;
+  border:1px solid var(--border-raw);
+}
+
+.tab-btn.active .tab-badge {
+  background:var(--rust);
+  color:#fff;
+  border-color:var(--rust);
+}
+
+/* ─────────────────── PANEL SHELL ─────────────────── */
+.tab-content {
+  background: var(--charcoal);
+  border: 1px solid var(--border-raw);
+  border-top:none;
+  margin: 0 -28px;
+  padding: 36px 28px;
+  min-height: 540px;
+  position:relative;
+}
+
+/* Corner bolt decorations */
+.tab-content::before, .tab-content::after {
+  content:'◆';
+  position:absolute;
+  font-size:8px;
+  color:var(--rivet);
+  top:10px;
+}
+.tab-content::before { left:12px; }
+.tab-content::after { right:12px; }
+
+.panel { display:none; }
+.panel.active { display:block; animation:panel-in 0.2s ease; }
+
+@keyframes panel-in {
+  from { opacity:0; transform:translateY(6px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ─────────────────── PANEL HEADER ─────────────────── */
+.panel-header {
+  display:flex; align-items:flex-start; justify-content:space-between;
+  margin-bottom:28px; gap:20px;
+}
+
+.panel-title {
+  font-size:32px; font-weight:900; letter-spacing:3px;
+  text-transform:uppercase; line-height:1;
+  color:var(--text-bright);
+}
+
+.panel-title .accent { color:var(--rust-light); }
+
+.panel-subtitle {
+  font-family:var(--font-mono);
+  font-size:11px; color:var(--text-dim);
+  letter-spacing:1.5px; margin-top:6px;
+  text-transform:uppercase;
+}
+
+/* ─────────────────── SECTION DIVIDER ─────────────────── */
+.sec-head {
+  display:flex; align-items:center; gap:12px;
+  margin: 24px 0 16px;
+}
+
+.sec-head-label {
+  font-family:var(--font-mono);
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  color:var(--amber);
+  white-space:nowrap;
+}
+
+.sec-head-line {
+  flex:1; height:1px;
+  background:linear-gradient(90deg, var(--amber-dim), transparent);
+}
+
+/* ─────────────────── FORM ELEMENTS ─────────────────── */
+.form-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:16px;
+  margin-bottom:16px;
+}
+
+.form-grid-3 {
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;
+  margin-bottom:16px;
+}
+
+.field {
+  display:flex; flex-direction:column; gap:6px;
+}
+
+.field label {
+  font-family:var(--font-mono);
+  font-size:10px; letter-spacing:2px;
+  text-transform:uppercase; color:var(--text-mid);
+}
+
+.field input, .field textarea, .field select {
+  background: var(--steel-dark);
+  border: 1px solid var(--border-raw);
+  border-left: 3px solid var(--rust);
+  color: var(--text-bright);
+  font-family:var(--font-head);
+  font-size:16px; font-weight:500;
+  padding:11px 14px;
+  outline:none;
+  border-radius:0;
+  width:100%;
+  transition:all 0.15s;
+}
+
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color:var(--amber);
+  border-left-color:var(--amber);
+  background:var(--steel-mid);
+  box-shadow:0 0 0 2px rgba(240,165,0,0.12), inset 0 0 20px rgba(240,165,0,0.04);
+}
+
+.field textarea { resize:vertical; min-height:80px; }
+
+.field select option { background:var(--steel-dark); }
+
+.hint {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim);
+  letter-spacing:1px;
+}
+
+/* ─────────────────── EMAIL TAGS ─────────────────── */
+.email-tags {
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  min-height:50px;
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  border-left:3px solid var(--rust);
+  padding:10px 14px;
+  cursor:text;
+  transition:all 0.15s;
+}
+
+.email-tags:focus-within {
+  border-color:var(--amber);
+  border-left-color:var(--amber);
+  background:var(--steel-mid);
+}
+
+.etag {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(192,68,10,0.2);
+  border:1px solid rgba(192,68,10,0.5);
+  color:var(--rust-light);
+  font-family:var(--font-mono);
+  font-size:11px; padding:4px 10px;
+  white-space:nowrap;
+}
+
+.etag-rm {
+  background:none; border:none; cursor:pointer;
+  color:var(--amber); font-size:14px; line-height:1;
+  font-family:inherit;
+}
+
+.etag-input {
+  border:none; background:transparent; outline:none;
+  color:var(--text-bright); font-family:var(--font-mono);
+  font-size:12px; min-width:200px; flex:1; padding:2px 0;
+}
+
+/* ─────────────────── BUTTONS ─────────────────── */
+.btn {
+  display:inline-flex; align-items:center; gap:10px;
+  padding:13px 28px;
+  border:none; border-radius:0;
+  font-family:var(--font-head);
+  font-size:16px; font-weight:800;
+  letter-spacing:2px; text-transform:uppercase;
+  cursor:pointer; transition:all 0.15s;
+  position:relative; overflow:hidden;
+}
+
+.btn-primary {
+  background:var(--rust);
+  color:#fff;
+  border: 2px solid var(--rust-light);
+  box-shadow:0 4px 24px rgba(192,68,10,0.4);
+}
+
+.btn-primary:hover {
+  background:var(--rust-light);
+  box-shadow:0 6px 32px rgba(192,68,10,0.6);
+  transform:translateY(-1px);
+}
+
+.btn-primary::after {
+  content:'';
+  position:absolute; top:0; left:-100%;
+  width:50%; height:100%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transition:left 0.4s;
+}
+.btn-primary:hover::after { left:150%; }
+
+.btn-secondary {
+  background:transparent;
+  color:var(--text-mid);
+  border:1px solid var(--border-raw);
+}
+.btn-secondary:hover { border-color:var(--rust); color:var(--rust-light); }
+
+.btn-confirm {
+  background:var(--acid-green);
+  color:var(--iron);
+  border:2px solid #8de060;
+  box-shadow:0 4px 24px rgba(109,190,69,0.3);
+}
+.btn-confirm:hover {
+  background:#7ed44e;
+  box-shadow:0 6px 32px rgba(109,190,69,0.5);
+  transform:translateY(-1px);
+}
+
+.btn:disabled { opacity:0.35; cursor:not-allowed; transform:none !important; }
+
+/* ─────────────────── ALERT BANNER ─────────────────── */
+.alert-banner {
+  display:none; align-items:center; gap:16px;
+  background:var(--steel-dark);
+  border:1px solid var(--acid-green);
+  border-left:4px solid var(--acid-green);
+  padding:14px 20px; margin-bottom:24px;
+}
+.alert-banner.show { display:flex; animation:slide-in 0.3s ease; }
+.alert-banner .alert-icon { font-size:22px; flex-shrink:0; }
+.alert-title { font-size:15px; font-weight:800; letter-spacing:1px; color:var(--acid-green); }
+.alert-sub { font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-top:3px; }
+
+@keyframes slide-in {
+  from { opacity:0; transform:translateY(-8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ─────────────────── META PREVIEW ─────────────────── */
+.rfq-preview {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  border-top:3px solid var(--rust);
+  padding:20px 24px; margin-top:24px;
+}
+
+.rfq-preview-head {
+  font-family:var(--font-mono);
+  font-size:10px; letter-spacing:2px; text-transform:uppercase;
+  color:var(--text-dim); margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+
+.rfq-preview-head span { color:var(--rust-light); }
+
+.rfq-meta-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+}
+
+.rfq-meta-cell {
+  background:var(--charcoal);
+  border:1px solid var(--border-raw);
+  padding:12px 16px;
+}
+
+.rmc-label {
+  font-family:var(--font-mono);
+  font-size:9px; text-transform:uppercase; letter-spacing:2px;
+  color:var(--text-dim); margin-bottom:6px;
+}
+
+.rmc-value {
+  font-size:17px; font-weight:800; letter-spacing:1px;
+  color:var(--text-bright);
+}
+
+/* ─────────────────── PROVIDER SELECTOR ─────────────────── */
+.prov-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+  margin-bottom:24px;
+}
+
+.prov-card {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  padding:18px;
+  cursor:pointer;
+  transition:all 0.15s;
+  position:relative;
+  overflow:hidden;
+}
+
+.prov-card::before {
+  content:'';
+  position:absolute; left:0; top:0; bottom:0; width:4px;
+  background:var(--plate);
+  transition:background 0.15s;
+}
+
+.prov-card:hover::before { background:var(--rust); }
+.prov-card.selected::before { background:var(--amber); }
+.prov-card.responded::before { background:var(--acid-green); }
+
+.prov-card:hover { border-color:var(--rust); background:var(--steel-mid); }
+.prov-card.selected { border-color:var(--amber); background:rgba(240,165,0,0.05); }
+.prov-card.responded { border-color:rgba(109,190,69,0.4); background:rgba(109,190,69,0.04); }
+
+.prov-card-top {
+  display:flex; justify-content:space-between; align-items:flex-start;
+  margin-bottom:12px;
+}
+
+.prov-avatar {
+  width:38px; height:38px;
+  background:var(--charcoal);
+  border:1px solid var(--border-raw);
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:900; font-style:italic;
+  letter-spacing:1px; flex-shrink:0;
+}
+
+.status-pill {
+  font-family:var(--font-mono);
+  font-size:9px; letter-spacing:1.5px; text-transform:uppercase;
+  padding:3px 8px; border:1px solid;
+  font-weight:700;
+}
+
+.sp-pending { color:var(--amber); border-color:var(--amber-dim); background:rgba(240,165,0,0.08); }
+.sp-responded { color:var(--acid-green); border-color:rgba(109,190,69,0.4); background:rgba(109,190,69,0.08); }
+
+.prov-name {
+  font-size:15px; font-weight:800; letter-spacing:1px;
+  color:var(--text-bright); text-transform:uppercase;
+}
+
+.prov-email {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim); margin-top:3px;
+}
+
+.prov-data {
+  font-family:var(--font-mono);
+  font-size:11px; color:var(--acid-green); margin-top:8px;
+}
+
+/* ─────────────────── QUOTE FORM ─────────────────── */
+.quote-panel {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  border-top:3px solid var(--amber);
+  padding:24px;
+}
+
+.qp-title {
+  font-size:18px; font-weight:900; letter-spacing:2px; text-transform:uppercase;
+  color:var(--text-bright); margin-bottom:4px;
+}
+
+.qp-sub {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim); margin-bottom:20px;
+  letter-spacing:1px;
+}
+
+/* ─────────────────── RESPONDED STATE ─────────────────── */
+.responded-state {
+  text-align:center; padding:32px 20px;
+  background:rgba(109,190,69,0.05);
+  border:1px solid rgba(109,190,69,0.2);
+  animation:slide-in 0.3s ease;
+}
+
+.rs-icon { font-size:40px; margin-bottom:12px; display:block; }
+.rs-title {
+  font-size:22px; font-weight:900; letter-spacing:3px; text-transform:uppercase;
+  color:var(--acid-green); margin-bottom:8px;
+}
+.rs-data {
+  font-family:var(--font-mono);
+  font-size:12px; color:var(--text-mid);
+}
+
+/* ─────────────────── KPI GRID ─────────────────── */
+.kpi-grid {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+  margin-bottom:28px;
+}
+
+.kpi-card {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  padding:22px 20px;
+  position:relative;
+  overflow:hidden;
+}
+
+/* Top stripe per card type */
+.kpi-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:3px;
+}
+.kpi-price::before  { background:var(--rust-light); }
+.kpi-speed::before  { background:var(--amber); }
+.kpi-prog::before   { background:var(--acid-green); }
+
+/* Hazard diagonal bg */
+.kpi-card::after {
+  content:'';
+  position:absolute; bottom:-20px; right:-20px;
+  width:80px; height:80px;
+  border-radius:50%;
+  opacity:0.04;
+}
+.kpi-price::after  { background:var(--rust-light); }
+.kpi-speed::after  { background:var(--amber); }
+.kpi-prog::after   { background:var(--acid-green); }
+
+.kpi-lbl {
+  font-family:var(--font-mono);
+  font-size:9px; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--text-dim); margin-bottom:12px;
+  display:flex; align-items:center; gap:8px;
+}
+
+.kpi-lbl::before {
+  content:'▶';
+  font-size:7px;
+}
+
+.kpi-val {
+  font-size:36px; font-weight:900; letter-spacing:-1px;
+  line-height:1; margin-bottom:6px;
+}
+
+.kpi-price .kpi-val  { color:var(--rust-light); }
+.kpi-speed .kpi-val  { color:var(--amber); }
+.kpi-prog  .kpi-val  { color:var(--acid-green); }
+
+.kpi-sub {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim); letter-spacing:1px;
+}
+
+.progress-track {
+  height:5px; background:var(--plate);
+  margin-top:12px;
+  position:relative;
+}
+
+.progress-fill {
+  position:absolute; top:0; left:0; bottom:0;
+  background:repeating-linear-gradient(
+    90deg,
+    var(--acid-green) 0px, var(--acid-green) 14px,
+    rgba(109,190,69,0.3) 14px, rgba(109,190,69,0.3) 18px
+  );
+  transition:width 0.6s cubic-bezier(.4,0,.2,1);
+}
+
+/* ─────────────────── TABLE ─────────────────── */
+.data-table-wrap {
+  border:1px solid var(--border-raw);
+  overflow:hidden; margin-bottom:24px;
+}
+
+.data-table {
+  width:100%; border-collapse:collapse;
+}
+
+.data-table th {
+  background:var(--iron);
+  font-family:var(--font-mono);
+  font-size:9px; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--text-dim); text-align:left;
+  padding:10px 16px;
+  border-bottom:2px solid var(--rust);
+}
+
+.data-table td {
+  padding:15px 16px;
+  border-bottom:1px solid var(--border-raw);
+  font-size:15px;
+}
+
+.data-table tbody tr { background:var(--charcoal); transition:background 0.15s; }
+.data-table tbody tr:hover { background:var(--steel-dark); }
+.data-table tbody tr:last-child td { border-bottom:none; }
+.data-table tbody tr.tr-pending td { opacity:0.4; }
+
+.rank-hex {
+  width:30px; height:30px;
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:inline-flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:12px; font-weight:700;
+}
+
+.rh-1 { background:rgba(240,165,0,0.25); color:var(--amber); }
+.rh-2 { background:rgba(148,163,184,0.15); color:#94a3b8; }
+.rh-3 { background:rgba(180,120,80,0.15); color:#b47850; }
+
+.price-val { font-size:17px; font-weight:800; color:var(--text-bright); }
+.price-best { color:var(--acid-green) !important; }
+.font-mono  { font-family:var(--font-mono); font-size:12px; color:var(--text-mid); }
+
+/* ─────────────────── CHART ─────────────────── */
+.chart-module {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  border-top:3px solid var(--rust);
+  padding:22px;
+}
+
+.chart-hd {
+  font-family:var(--font-mono);
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  color:var(--text-dim); margin-bottom:18px;
+  display:flex; align-items:center; gap:10px;
+}
+
+.chart-hd::before {
+  content:''; display:inline-block;
+  width:24px; height:2px;
+  background:var(--rust);
+}
+
+.chart-wrap { height:220px; position:relative; }
+
+/* ─────────────────── EMPTY STATE ─────────────────── */
+.empty {
+  text-align:center; padding:70px 20px;
+  color:var(--text-dim);
+}
+
+.empty-icon {
+  font-size:52px; opacity:0.3; margin-bottom:16px;
+  display:block;
+  filter:grayscale(100%);
+}
+
+.empty-title {
+  font-size:20px; font-weight:900; letter-spacing:3px;
+  text-transform:uppercase; color:var(--text-mid); margin-bottom:8px;
+}
+
+.empty-sub {
+  font-family:var(--font-mono);
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+}
+
+/* ─────────────────── PORTAL RFQ BAR ─────────────────── */
+.rfq-bar {
+  background:var(--steel-dark);
+  border:1px solid var(--border-raw);
+  border-left:4px solid var(--rust);
+  padding:14px 20px;
+  margin-bottom:22px;
+  display:flex; align-items:center; gap:16px;
+}
+
+.rfq-bar-icon { font-size:24px; flex-shrink:0; }
+
+.rfq-bar-title {
+  font-size:15px; font-weight:800; letter-spacing:1px;
+  text-transform:uppercase; color:var(--text-bright);
+}
+
+.rfq-bar-meta {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim);
+  letter-spacing:1px; margin-top:3px;
+  text-transform:uppercase;
+}
+
+.rfq-bar-deadline {
+  margin-left:auto; text-align:right; flex-shrink:0;
+}
+
+.rfq-bar-dl-lbl {
+  font-family:var(--font-mono);
+  font-size:9px; color:var(--text-dim);
+  text-transform:uppercase; letter-spacing:2px;
+}
+
+.rfq-bar-dl-val {
+  font-size:16px; font-weight:800; color:var(--amber);
+  letter-spacing:1px;
+}
+
+/* ─────────────────── TOAST ─────────────────── */
+#toast {
+  position:fixed; bottom:28px; right:28px;
+  background:var(--charcoal);
+  border:1px solid var(--acid-green);
+  border-left:4px solid var(--acid-green);
+  padding:14px 20px;
+  font-family:var(--font-mono);
+  font-size:12px; color:var(--acid-green);
+  display:flex; align-items:center; gap:10px;
+  letter-spacing:1px; text-transform:uppercase;
+  box-shadow:var(--shadow-deep);
+  transform:translateY(80px); opacity:0;
+  transition:all 0.3s cubic-bezier(.34,1.56,.64,1);
+  z-index:9997; max-width:360px;
+}
+
+#toast.show { transform:translateY(0); opacity:1; }
+#toast.warn { border-color:var(--amber); color:var(--amber); }
+
+/* ─────────────────── CORNER DECORATION ─────────────────── */
+.corner-deco {
+  display:inline-flex; align-items:center; gap:6px;
+  font-family:var(--font-mono); font-size:10px;
+  color:var(--text-dim); letter-spacing:1.5px;
+}
+.corner-deco::before { content:'◈'; color:var(--rust); font-size:12px; }
+
+/* ─────────────────── SIMULATION OVERLAY ─────────────────── */
+.sim-overlay {
+  position:fixed; inset:0; z-index:9000;
+  background:rgba(0,0,0,0.85);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:24px;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.sim-box {
+  background:var(--charcoal);
+  border:1px solid var(--amber);
+  border-top:3px solid var(--rust);
+  padding:36px 48px;
+  min-width:380px;
+  text-align:center;
+}
+
+.sim-title {
+  font-size:20px; font-weight:900; letter-spacing:3px;
+  text-transform:uppercase; color:var(--amber); margin-bottom:8px;
+}
+
+.sim-sub {
+  font-family:var(--font-mono);
+  font-size:11px; color:var(--text-dim);
+  letter-spacing:1.5px; text-transform:uppercase;
+  margin-bottom:24px;
+}
+
+.sim-log {
+  font-family:var(--font-mono);
+  font-size:12px; color:var(--acid-green);
+  text-align:left;
+  min-height:60px;
+  letter-spacing:1px;
+  line-height:1.8;
+}
+
+.sim-log .log-line { animation: log-appear 0.3s ease; }
+@keyframes log-appear {
+  from { opacity:0; transform:translateX(-8px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+
+.sim-progress-track {
+  height:6px; background:var(--plate); margin-top:20px;
+  position:relative; overflow:hidden;
+}
+
+.sim-progress-fill {
+  position:absolute; top:0; left:0; bottom:0;
+  background:repeating-linear-gradient(
+    90deg,
+    var(--acid-green) 0px, var(--acid-green) 14px,
+    rgba(109,190,69,0.3) 14px, rgba(109,190,69,0.3) 18px
+  );
+  width:0%; transition:width 0.4s ease;
+}
+
+.scan-line {
+  font-family:var(--font-mono);
+  font-size:10px; color:var(--text-dim);
+  letter-spacing:2px; text-transform:uppercase;
+  animation: scan 1.5s linear infinite;
+}
+
+@keyframes scan {
+  0%  { opacity:0.3; }
+  50% { opacity:1; }
+  100%{ opacity:0.3; }
+}
+
+/* ─────────────────── RESPONSIVE ─────────────────── */
+@media(max-width:900px) {
+  .form-grid, .form-grid-3, .prov-grid, .kpi-grid, .rfq-meta-grid {
+    grid-template-columns:1fr;
+  }
+  .logo-name { font-size:28px; }
+  .tab-btn { padding:12px 16px; font-size:13px; letter-spacing:1px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ════════ HEADER ════════ -->
+  <header class="site-header">
+    <div class="header-left">
+      <div class="logo-emblem">⛏</div>
+      <div class="logo-text-block">
+        <div class="logo-name">A<span>M</span>IS</div>
+        <div class="logo-tagline">Administrador de Insumos y Suministros</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="hmi-block">
+        <div class="hmi-label">Estado Sistema</div>
+        <div class="hmi-value"><span class="status-led"></span>OPERATIVO</div>
+      </div>
+      <div class="hmi-block">
+        <div class="hmi-label">Turno Activo</div>
+        <div class="hmi-value" id="header-shift">—</div>
+      </div>
+      <div class="hmi-block">
+        <div class="hmi-label">Hora Planta</div>
+        <div class="hmi-value blink" id="header-time">00:00:00</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════ TABS ════════ -->
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('admin')">
+      <span class="tab-icon">🏭</span> Módulo Compras <span class="tab-badge">01</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('provider')">
+      <span class="tab-icon">📦</span> Portal Proveedor <span class="tab-badge">02</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('dashboard')">
+      <span class="tab-icon">📊</span> Centro de Análisis <span class="tab-badge">03</span>
+    </button>
+  </nav>
+
+  <!-- ════════ CONTENT AREA ════════ -->
+  <div class="tab-content">
+
+    <!-- ══════════════════════════════
+         PANEL 01 — COMPRAS / ADMIN
+    ══════════════════════════════ -->
+    <div id="panel-admin" class="panel active">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Solicitud de <span class="accent">Cotización</span></div>
+          <div class="panel-subtitle">// Módulo de adquisiciones · Genera y emite RFQ a proveedores registrados</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div class="corner-deco" style="font-size:10px;color:var(--text-dim)">PLANTA NORTE · ÁREA COMPRAS</div>
+          <button class="btn btn-secondary" onclick="resetAll()">↺ RESET DEMO</button>
+        </div>
+      </div>
+
+      <div id="admin-alert" class="alert-banner">
+        <span class="alert-icon">✅</span>
+        <div>
+          <div class="alert-title">RFQ EMITIDA — TRANSMISIÓN EXITOSA</div>
+          <div class="alert-sub">Solicitud enviada a todos los proveedores. Accede al Portal Proveedor para simular respuestas.</div>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div class="sec-head">
+        <div class="sec-head-label">▸ Especificación del Insumo</div>
+        <div class="sec-head-line"></div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Producto / Insumo</label>
+          <input type="text" id="f-product" value="Tornillos hexagonales M8 × 30mm AISI 304" />
+        </div>
+        <div class="field">
+          <label>Cantidad Requerida</label>
+          <input type="number" id="f-qty" value="5000" min="1" />
+        </div>
+        <div class="field">
+          <label>Unidad de Medida</label>
+          <select id="f-unit">
+            <option value="unidades">Unidades</option>
+            <option value="kg">Kilogramos (kg)</option>
+            <option value="litros">Litros</option>
+            <option value="metros">Metros lineales</option>
+            <option value="cajas">Cajas</option>
+            <option value="toneladas">Toneladas métricas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fecha Límite de Respuesta</label>
+          <input type="date" id="f-deadline" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:16px">
+        <label>Especificaciones Técnicas / Notas de Compra</label>
+        <textarea id="f-notes">Acero inoxidable AISI 304. Entrega DAP en Planta, Región Metropolitana. Se exige certificado de calidad y hoja de seguridad. Factura neta.</textarea>
+      </div>
+
+      <div class="sec-head">
+        <div class="sec-head-label">▸ Proveedores Destinatarios</div>
+        <div class="sec-head-line"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:8px">
+        <label>Correos Electrónicos</label>
+        <div class="email-tags" id="etag-container" onclick="focusEmailInput()">
+          <span class="etag">tu@correo.com<button class="etag-rm" onclick="removeEmail(0)">×</button></span>
+          <span class="etag">ventas@industrialnorte.cl<button class="etag-rm" onclick="removeEmail(1)">×</button></span>
+          <span class="etag">contacto@logisticasur.com<button class="etag-rm" onclick="removeEmail(2)">×</button></span>
+          <input class="etag-input" id="email-input" placeholder="Añadir correo y presionar Enter…" onkeydown="handleEmailKey(event)" />
+        </div>
+        <div class="hint">ENTER o COMA para añadir · CLICK ✕ para eliminar proveedor</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:16px;margin-top:24px;">
+        <button class="btn btn-primary" id="btn-send" onclick="sendRFQ()">
+          ⚡ EMITIR SOLICITUD DE COTIZACIÓN
+        </button>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:1px;" id="prov-count">3 PROVEEDORES CARGADOS</span>
+      </div>
+
+      <!-- Preview after send -->
+      <div id="rfq-preview" class="rfq-preview" style="display:none">
+        <div class="rfq-preview-head">
+          ◈ SOLICITUD ACTIVA — ID <span id="prev-id"></span>
+        </div>
+        <div class="rfq-meta-grid">
+          <div class="rfq-meta-cell">
+            <div class="rmc-label">Insumo</div>
+            <div class="rmc-value" id="prev-product">—</div>
+          </div>
+          <div class="rfq-meta-cell">
+            <div class="rmc-label">Cantidad</div>
+            <div class="rmc-value" id="prev-qty">—</div>
+          </div>
+          <div class="rfq-meta-cell">
+            <div class="rmc-label">Vence</div>
+            <div class="rmc-value" id="prev-deadline">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         PANEL 02 — PORTAL PROVEEDOR
+    ══════════════════════════════ -->
+    <div id="panel-provider" class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Portal de <span class="accent">Proveedores</span></div>
+          <div class="panel-subtitle">// Simula el acceso del proveedor vía link único · Ingresa tu cotización</div>
+        </div>
+      </div>
+
+      <div id="prov-no-rfq" class="empty" style="display:none">
+        <span class="empty-icon">📭</span>
+        <div class="empty-title">Sin Solicitudes Activas</div>
+        <div class="empty-sub">Ve al Módulo Compras y emite una RFQ primero.</div>
+      </div>
+
+      <div id="prov-content" style="display:none">
+        <div class="rfq-bar">
+          <span class="rfq-bar-icon">📋</span>
+          <div>
+            <div class="rfq-bar-title" id="portal-rfq-title">—</div>
+            <div class="rfq-bar-meta" id="portal-rfq-meta">—</div>
+          </div>
+          <div class="rfq-bar-deadline">
+            <div class="rfq-bar-dl-lbl">Vence</div>
+            <div class="rfq-bar-dl-val" id="portal-deadline">—</div>
+          </div>
+        </div>
+
+        <!-- SIMULATE ALL BANNER -->
+        <div style="background:var(--steel-dark);border:1px solid var(--amber-dim);border-left:4px solid var(--amber);padding:16px 20px;margin-bottom:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+          <span style="font-size:22px;flex-shrink:0">⚡</span>
+          <div style="flex:1;min-width:200px">
+            <div style="font-size:14px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber)">MODO DEMO — SIMULACIÓN AUTOMÁTICA</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);margin-top:3px;letter-spacing:1px;text-transform:uppercase">Genera cotizaciones ficticias para todos los proveedores pendientes de una vez</div>
+          </div>
+          <button class="btn" id="btn-sim-all" onclick="simulateAll()"
+            style="background:var(--amber);color:var(--iron);border:2px solid var(--yellow);font-size:14px;letter-spacing:1.5px;box-shadow:0 4px 20px rgba(240,165,0,0.3);flex-shrink:0">
+            🤖 SIMULAR TODAS LAS RESPUESTAS
+          </button>
+        </div>
+
+        <div class="sec-head">
+          <div class="sec-head-label">▸ Selecciona tu Empresa</div>
+          <div class="sec-head-line"></div>
+        </div>
+
+        <div class="prov-grid" id="prov-cards"></div>
+
+        <div id="quote-section"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════
+         PANEL 03 — ANÁLISIS
+    ══════════════════════════════ -->
+    <div id="panel-dashboard" class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Centro de <span class="accent">Análisis</span></div>
+          <div class="panel-subtitle">// Comparativo en tiempo real · Ordenado precio ascendente · Actualización automática</div>
+        </div>
+        <button class="btn btn-secondary" onclick="refreshDashboard()">↺ ACTUALIZAR</button>
+      </div>
+
+      <div id="dash-empty" class="empty">
+        <span class="empty-icon">📊</span>
+        <div class="empty-title">Sin Datos para Analizar</div>
+        <div class="empty-sub">Emite una RFQ y registra respuestas de proveedores.</div>
+      </div>
+
+      <div id="dash-content" style="display:none">
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-price">
+            <div class="kpi-lbl">Mejor Precio Unitario</div>
+            <div class="kpi-val" id="kpi-price">—</div>
+            <div class="kpi-sub" id="kpi-price-sub">Sin datos</div>
+          </div>
+          <div class="kpi-card kpi-speed">
+            <div class="kpi-lbl">Entrega Más Rápida</div>
+            <div class="kpi-val" id="kpi-speed">—</div>
+            <div class="kpi-sub" id="kpi-speed-sub">Sin datos</div>
+          </div>
+          <div class="kpi-card kpi-prog">
+            <div class="kpi-lbl">Progreso Respuestas</div>
+            <div class="kpi-val" id="kpi-prog">0/3</div>
+            <div class="kpi-sub" id="kpi-prog-sub">En espera…</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="kpi-bar" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-head">
+          <div class="sec-head-label">▸ Cuadro Comparativo de Ofertas</div>
+          <div class="sec-head-line"></div>
+        </div>
+
+        <!-- Table -->
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:44px">Pos.</th>
+                <th>Proveedor</th>
+                <th>Precio Unit.</th>
+                <th>Precio Total</th>
+                <th>Plazo</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="dash-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-module">
+          <div class="chart-hd">COMPARACIÓN DE PRECIOS UNITARIOS — CLP</div>
+          <div class="chart-wrap">
+            <canvas id="price-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-content -->
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast">▸ <span id="toast-msg"></span></div>
+
+<script>
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+const S = {
+  sent: false,
+  rfq: { id:null, product:'', qty:0, unit:'unidades', notes:'', deadline:'', sentAt:null },
+  providers: [
+    { id:0, name:'Tu Empresa',        email:'tu@correo.com',                status:'pending', price:null, days:null, color:'#c0440a' },
+    { id:1, name:'Industrial Norte',  email:'ventas@industrialnorte.cl',   status:'pending', price:null, days:null, color:'#f0a500' },
+    { id:2, name:'Logística Sur',     email:'contacto@logisticasur.com',   status:'pending', price:null, days:null, color:'#4a7fa5' },
+  ],
+  selProv: null,
+  chart: null,
+};
+
+/* ════════════════════════════════════════
+   INIT
+════════════════════════════════════════ */
+(function init() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  document.getElementById('f-deadline').value = d.toISOString().split('T')[0];
+  tickClock();
+  setInterval(tickClock, 1000);
+  updateProvCount();
+})();
+
+function tickClock() {
+  const now = new Date();
+  document.getElementById('header-time').textContent =
+    now.toLocaleTimeString('es-CL', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const h = now.getHours();
+  let shift = h>=6&&h<14 ? 'TURNO A — DÍA' : h>=14&&h<22 ? 'TURNO B — TARDE' : 'TURNO C — NOCHE';
+  document.getElementById('header-shift').textContent = shift;
+}
+
+/* ════════════════════════════════════════
+   TAB SWITCH
+════════════════════════════════════════ */
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['admin','provider','dashboard'][i] === t);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='provider') renderProviderPortal();
+  if(t==='dashboard') refreshDashboard();
+}
+
+/* ════════════════════════════════════════
+   EMAIL TAGS
+════════════════════════════════════════ */
+function focusEmailInput() { document.getElementById('email-input').focus(); }
+
+function handleEmailKey(e) {
+  if(e.key==='Enter'||e.key===',') {
+    e.preventDefault();
+    const v = e.target.value.trim().replace(/,$/,'');
+    if(v&&v.includes('@')) { addEmail(v); e.target.value=''; }
+  }
+}
+
+function addEmail(email) {
+  const colors=['#c0440a','#f0a500','#4a7fa5','#6dbe45','#9b59b6','#e74c3c'];
+  const i = S.providers.length;
+  S.providers.push({ id:i, name:email.split('@')[0], email, status:'pending', price:null, days:null, color:colors[i%colors.length] });
+  rebuildTags(); updateProvCount();
+}
+
+function removeEmail(idx) {
+  S.providers.splice(idx,1);
+  S.providers.forEach((p,i)=>p.id=i);
+  rebuildTags(); updateProvCount();
+}
+
+function rebuildTags() {
+  const c = document.getElementById('etag-container');
+  c.querySelectorAll('.etag').forEach(t=>t.remove());
+  let inp = document.getElementById('email-input');
+  if(!inp) {
+    inp = document.createElement('input');
+    inp.className='etag-input'; inp.id='email-input';
+    inp.placeholder='Añadir correo y presionar Enter…';
+    inp.setAttribute('onkeydown','handleEmailKey(event)');
+    c.appendChild(inp);
+  }
+  S.providers.forEach((p,i)=>{
+    const tag = document.createElement('span');
+    tag.className='etag';
+    tag.innerHTML=`${p.email}<button class="etag-rm" onclick="removeEmail(${i})">×</button>`;
+    c.insertBefore(tag, inp);
+  });
+}
+
+function updateProvCount() {
+  const n = S.providers.length;
+  document.getElementById('prov-count').textContent =
+    `${n} PROVEEDOR${n!==1?'ES':''} CARGADO${n!==1?'S':''}`;
+}
+
+/* ════════════════════════════════════════
+   SEND RFQ
+════════════════════════════════════════ */
+function sendRFQ() {
+  const product  = document.getElementById('f-product').value.trim();
+  const qty      = document.getElementById('f-qty').value.trim();
+  const deadline = document.getElementById('f-deadline').value;
+  if(!product||!qty||!deadline) { toast('⚠ COMPLETA TODOS LOS CAMPOS REQUERIDOS', true); return; }
+
+  S.sent = true;
+  S.rfq = {
+    id: 'RFQ-' + Date.now().toString(36).toUpperCase(),
+    product, qty:parseInt(qty),
+    unit: document.getElementById('f-unit').value,
+    notes: document.getElementById('f-notes').value,
+    deadline, sentAt: new Date(),
+  };
+  S.providers.forEach(p=>{ p.status='pending'; p.price=null; p.days=null; });
+  S.selProv = null;
+
+  document.getElementById('admin-alert').classList.add('show');
+  document.getElementById('btn-send').disabled = true;
+  document.getElementById('prev-id').textContent = S.rfq.id;
+  document.getElementById('prev-product').textContent = product;
+  document.getElementById('prev-qty').textContent = `${parseInt(qty).toLocaleString('es-CL')} ${S.rfq.unit}`;
+  document.getElementById('prev-deadline').textContent = fmtDate(deadline);
+  document.getElementById('rfq-preview').style.display = 'block';
+
+  toast(`RFQ ${S.rfq.id} EMITIDA A ${S.providers.length} PROVEEDORES`);
+}
+
+/* ════════════════════════════════════════
+   PROVIDER PORTAL
+════════════════════════════════════════ */
+function renderProviderPortal() {
+  const noRfq = document.getElementById('prov-no-rfq');
+  const cont  = document.getElementById('prov-content');
+  if(!S.sent) { noRfq.style.display='block'; cont.style.display='none'; return; }
+  noRfq.style.display='none'; cont.style.display='block';
+
+  document.getElementById('portal-rfq-title').textContent =
+    `INSUMO: ${S.rfq.product.toUpperCase()} — ${S.rfq.qty.toLocaleString()} ${S.rfq.unit.toUpperCase()}`;
+  document.getElementById('portal-rfq-meta').textContent =
+    `ID: ${S.rfq.id} · EMITIDO: ${S.rfq.sentAt.toLocaleString('es-CL')}`;
+  document.getElementById('portal-deadline').textContent = fmtDate(S.rfq.deadline);
+
+  renderProvCards();
+  renderQuoteForm();
+}
+
+function renderProvCards() {
+  const c = document.getElementById('prov-cards');
+  c.innerHTML = '';
+  S.providers.forEach(p => {
+    const div = document.createElement('div');
+    const isSel = S.selProv===p.id;
+    div.className = `prov-card ${p.status==='responded'?'responded':''} ${isSel?'selected':''}`;
+    div.onclick = () => selectProv(p.id);
+    const ini = p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    div.innerHTML = `
+      <div class="prov-card-top">
+        <div class="prov-avatar" style="color:${p.color};border-color:${p.color}55">${ini}</div>
+        <span class="status-pill ${p.status==='responded'?'sp-responded':'sp-pending'}">
+          ${p.status==='responded'?'✓ COTIZADO':'⏳ PENDIENTE'}
+        </span>
+      </div>
+      <div class="prov-name">${p.name}</div>
+      <div class="prov-email">${p.email}</div>
+      ${p.status==='responded'?`<div class="prov-data">$${p.price.toLocaleString('es-CL')}/u · ${p.days} DÍAS HÁB.</div>`:''}
+    `;
+    c.appendChild(div);
+  });
+}
+
+function selectProv(id) { S.selProv=id; renderProvCards(); renderQuoteForm(); }
+
+function renderQuoteForm() {
+  const sec = document.getElementById('quote-section');
+  if(S.selProv===null) {
+    sec.innerHTML=`
+      <div class="empty" style="padding:40px 20px">
+        <span class="empty-icon" style="font-size:36px">☝️</span>
+        <div class="empty-title" style="font-size:16px">SELECCIONA UNA EMPRESA</div>
+        <div class="empty-sub">Haz clic en una de las tarjetas para simular la vista del proveedor</div>
+      </div>`;
+    return;
+  }
+  const p = S.providers[S.selProv];
+  if(p.status==='responded') {
+    sec.innerHTML=`
+      <div class="responded-state">
+        <span class="rs-icon">✅</span>
+        <div class="rs-title">${p.name} — Cotización Registrada</div>
+        <div class="rs-data">PRECIO UNIT: $${p.price.toLocaleString('es-CL')} · PLAZO: ${p.days} DÍAS HÁBILES</div>
+        <button class="btn btn-secondary" onclick="editProv(${p.id})" style="margin-top:18px;letter-spacing:1px;font-size:13px">✏ EDITAR COTIZACIÓN</button>
+      </div>`;
+    return;
+  }
+  sec.innerHTML=`
+    <div class="quote-panel">
+      <div class="qp-title">Ingresando Oferta: <span style="color:${p.color}">${p.name.toUpperCase()}</span></div>
+      <div class="qp-sub">${p.email.toUpperCase()} · INSUMO: ${S.rfq.product.toUpperCase()}</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Precio Unitario (CLP)</label>
+          <input type="number" id="qp-price" placeholder="Ej: 1250" min="1" />
+        </div>
+        <div class="field">
+          <label>Plazo de Entrega (días hábiles)</label>
+          <input type="number" id="qp-days" placeholder="Ej: 15" min="1" max="365" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:22px">
+        <label>Observaciones / Condiciones Comerciales (opcional)</label>
+        <textarea id="qp-obs" placeholder="Descuentos por volumen, garantías, condición de pago, origen del material…" style="min-height:64px"></textarea>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <button class="btn btn-confirm" onclick="submitQuote()">📤 ENVIAR COTIZACIÓN</button>
+        <button class="btn btn-secondary" onclick="autoFill()">🎲 RELLENAR ALEATORIO</button>
+      </div>
+    </div>`;
+}
+
+function autoFill() {
+  const prices=[880,1050,1190,1380,940,1520,1100,990];
+  const days=[5,7,10,12,15,20,8,18];
+  const pi=document.getElementById('qp-price');
+  const di=document.getElementById('qp-days');
+  if(pi) pi.value=prices[Math.floor(Math.random()*prices.length)];
+  if(di) di.value=days[Math.floor(Math.random()*days.length)];
+}
+
+function submitQuote() {
+  const priceEl=document.getElementById('qp-price');
+  const daysEl =document.getElementById('qp-days');
+  if(!priceEl||!daysEl) return;
+  const price=parseFloat(priceEl.value);
+  const days =parseInt(daysEl.value);
+  if(!price||price<=0||!days||days<=0) { toast('⚠ PRECIO Y PLAZO SON REQUERIDOS', true); return; }
+  const p = S.providers[S.selProv];
+  p.price=price; p.days=days; p.status='responded';
+  renderProvCards(); renderQuoteForm();
+  const resp=S.providers.filter(x=>x.status==='responded').length;
+  toast(`COTIZACIÓN DE ${p.name.toUpperCase()} REGISTRADA · ${resp}/${S.providers.length} RECIBIDAS`);
+}
+
+function editProv(id) {
+  S.providers[id].status='pending';
+  S.providers[id].price=null;
+  S.providers[id].days=null;
+  S.selProv=id;
+  renderProvCards(); renderQuoteForm();
+}
+
+/* ════════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════════ */
+function refreshDashboard() {
+  const empty=document.getElementById('dash-empty');
+  const cont =document.getElementById('dash-content');
+  if(!S.sent) { empty.style.display='block'; cont.style.display='none'; return; }
+  empty.style.display='none'; cont.style.display='block';
+
+  const resp=S.providers.filter(p=>p.status==='responded');
+  const total=S.providers.length;
+  const pct=Math.round((resp.length/total)*100);
+
+  document.getElementById('kpi-prog').textContent=`${resp.length}/${total}`;
+  document.getElementById('kpi-prog-sub').textContent=
+    resp.length===0?'ESPERANDO RESPUESTAS…':
+    resp.length===total?'TODOS LOS PROVEEDORES RESPONDIERON':
+    `${total-resp.length} PROVEEDOR${total-resp.length>1?'ES':''} PENDIENTE${total-resp.length>1?'S':''}`;
+  document.getElementById('kpi-bar').style.width=pct+'%';
+
+  if(resp.length>0) {
+    const best    = resp.reduce((a,b)=>a.price<b.price?a:b);
+    const fastest = resp.reduce((a,b)=>a.days<b.days?a:b);
+    document.getElementById('kpi-price').textContent=`$${best.price.toLocaleString('es-CL')}`;
+    document.getElementById('kpi-price-sub').textContent=`${best.name.toUpperCase()} · TOTAL: $${(best.price*S.rfq.qty).toLocaleString('es-CL')}`;
+    document.getElementById('kpi-speed').textContent=`${fastest.days} DÍAS`;
+    document.getElementById('kpi-speed-sub').textContent=`${fastest.name.toUpperCase()} · ENTREGA MÁS RÁPIDA`;
+  } else {
+    document.getElementById('kpi-price').textContent='—';
+    document.getElementById('kpi-price-sub').textContent='SIN DATOS AÚN';
+    document.getElementById('kpi-speed').textContent='—';
+    document.getElementById('kpi-speed-sub').textContent='SIN DATOS AÚN';
+  }
+
+  const sorted=[...S.providers].sort((a,b)=>{
+    if(a.status==='responded'&&b.status==='responded') return a.price-b.price;
+    if(a.status==='responded') return -1;
+    if(b.status==='responded') return 1;
+    return 0;
+  });
+
+  const minPrice=resp.length>0?Math.min(...resp.map(p=>p.price)):null;
+  const tbody=document.getElementById('dash-tbody');
+  tbody.innerHTML='';
+  let rank=1;
+
+  sorted.forEach(p=>{
+    const tr=document.createElement('tr');
+    if(p.status==='pending') tr.className='tr-pending';
+    const ini=p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const isBest=p.price===minPrice&&minPrice!==null;
+
+    tr.innerHTML=`
+      <td>
+        ${p.status==='responded'
+          ? `<div class="rank-hex rh-${rank}">${rank}</div>`
+          : `<span style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim)">—</span>`}
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:34px;height:34px;background:${p.color}18;border:1px solid ${p.color}44;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;font-style:italic;color:${p.color};flex-shrink:0">${ini}</div>
+          <div>
+            <div style="font-size:15px;font-weight:800;letter-spacing:1px;text-transform:uppercase">${p.name}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim)">${p.email}</div>
+          </div>
+        </div>
+      </td>
+      <td class="price-val ${isBest?'price-best':''}">
+        ${p.price?'$'+p.price.toLocaleString('es-CL'):' ⏳'}
+        ${isBest?'  ◆ MEJOR':''}
+      </td>
+      <td class="font-mono">${p.price?'$'+(p.price*S.rfq.qty).toLocaleString('es-CL'):'—'}</td>
+      <td class="font-mono">${p.days?p.days+' DÍAS':'—'}</td>
+      <td>
+        <span class="status-pill ${p.status==='responded'?'sp-responded':'sp-pending'}">
+          ${p.status==='responded'?'✓ COTIZADO':'⏳ PENDIENTE'}
+        </span>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    if(p.status==='responded') rank++;
+  });
+
+  buildChart(sorted);
+}
+
+function buildChart(providers) {
+  const canvas=document.getElementById('price-chart');
+  if(S.chart) { S.chart.destroy(); S.chart=null; }
+
+  Chart.defaults.color='#585248';
+  Chart.defaults.font.family="'Share Tech Mono', monospace";
+  Chart.defaults.font.size=10;
+
+  const labels=providers.map(p=>p.name.toUpperCase());
+  const data=providers.map(p=>p.price||0);
+  const bg=providers.map(p=>p.price?p.color+'bb':'rgba(54,54,54,0.6)');
+  const bc=providers.map(p=>p.price?p.color:'#3a3530');
+
+  S.chart=new Chart(canvas,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'Precio Unitario CLP',
+        data, backgroundColor:bg, borderColor:bc,
+        borderWidth:2, borderRadius:0,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#141414',
+          borderColor:'#3a3530',
+          borderWidth:1,
+          titleColor:'#f0ece0',
+          bodyColor:'#9e9888',
+          padding:12,
+          titleFont:{ family:"'Share Tech Mono',monospace", size:10, weight:'bold' },
+          bodyFont:{ family:"'Share Tech Mono',monospace", size:11 },
+          callbacks:{
+            label: ctx=>ctx.raw>0
+              ? `PRECIO: $${ctx.raw.toLocaleString('es-CL')} CLP/U`
+              : 'SIN COTIZACIÓN'
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{ color:'rgba(58,53,48,0.8)', drawBorder:false },
+          ticks:{ color:'#585248', letterSpacing:'2px', font:{size:10} },
+          border:{ color:'#3a3530' },
+        },
+        y:{
+          grid:{ color:'rgba(58,53,48,0.8)', drawBorder:false },
+          ticks:{
+            color:'#585248',
+            callback:v=>v>0?`$${v.toLocaleString('es-CL')}`:''
+          },
+          border:{ color:'#3a3530' },
+          beginAtZero:true,
+        }
+      }
+    }
+  });
+}
+
+/* ════════════════════════════════════════
+   SIMULATE ALL PROVIDERS
+════════════════════════════════════════ */
+function simulateAll() {
+  const pending = S.providers.filter(p => p.status === 'pending');
+  if(pending.length === 0) {
+    toast('TODOS LOS PROVEEDORES YA RESPONDIERON', true);
+    return;
+  }
+
+  // Realistic price pools per provider to create variety
+  const pricePools = [
+    [880, 920, 950, 1050, 1100],
+    [1050, 1080, 1150, 1200, 1280],
+    [940, 990, 1030, 1120, 1350],
+    [760, 810, 870, 960, 1010],
+    [1180, 1220, 1300, 1400, 1480],
+  ];
+  const dayPools = [[5,7,8],[10,12,14],[7,10,15],[12,15,18],[6,9,11]];
+
+  // Build overlay
+  const overlay = document.createElement('div');
+  overlay.className = 'sim-overlay';
+  overlay.id = 'sim-overlay';
+  overlay.innerHTML = `
+    <div class="sim-box">
+      <div class="sim-title">⚡ RECIBIENDO COTIZACIONES</div>
+      <div class="sim-sub">TRANSMISIÓN ENTRANTE · ${pending.length} PROVEEDOR${pending.length>1?'ES':''}</div>
+      <div class="sim-log" id="sim-log">
+        <div class="log-line scan-line">▸ INICIANDO CONEXIÓN SEGURA…</div>
+      </div>
+      <div class="sim-progress-track">
+        <div class="sim-progress-fill" id="sim-pfill"></div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const log = document.getElementById('sim-log');
+  const pfill = document.getElementById('sim-pfill');
+
+  let i = 0;
+
+  function processNext() {
+    if(i >= pending.length) {
+      // Done
+      pfill.style.width = '100%';
+      setTimeout(() => {
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.style.color = 'var(--acid-green)';
+        line.style.fontWeight = '700';
+        line.textContent = `✓ TRANSMISIÓN COMPLETA · ${pending.length}/${pending.length} RECIBIDAS`;
+        log.appendChild(line);
+      }, 300);
+      setTimeout(() => {
+        overlay.remove();
+        // Switch to dashboard
+        switchTab('dashboard');
+        toast(`${pending.length} COTIZACIONES RECIBIDAS · VER DASHBOARD`);
+      }, 1800);
+      return;
+    }
+
+    const p = pending[i];
+    const pool = pricePools[p.id % pricePools.length];
+    const dpool = dayPools[p.id % dayPools.length];
+    const price = pool[Math.floor(Math.random() * pool.length)];
+    const days  = dpool[Math.floor(Math.random() * dpool.length)];
+
+    // Log connecting
+    const lineConn = document.createElement('div');
+    lineConn.className = 'log-line';
+    lineConn.style.color = 'var(--amber)';
+    lineConn.textContent = `▸ CONECTANDO CON ${p.email.toUpperCase()}…`;
+    log.appendChild(lineConn);
+
+    setTimeout(() => {
+      // Assign data
+      p.price = price;
+      p.days  = days;
+      p.status = 'responded';
+
+      const lineOk = document.createElement('div');
+      lineOk.className = 'log-line';
+      lineOk.style.color = 'var(--acid-green)';
+      lineOk.textContent = `  ✓ ${p.name.toUpperCase()} · $${price.toLocaleString('es-CL')}/U · ${days} DÍAS HÁB.`;
+      log.appendChild(lineOk);
+
+      // Scroll log to bottom
+      log.scrollTop = log.scrollHeight;
+
+      // Update progress bar
+      pfill.style.width = `${((i+1)/pending.length)*100}%`;
+
+      i++;
+      setTimeout(processNext, 700);
+    }, 600);
+  }
+
+  setTimeout(processNext, 500);
+}
+
+/* ════════════════════════════════════════
+   RESET
+════════════════════════════════════════ */
+function resetAll() {
+  S.sent=false;
+  S.rfq={id:null,product:'',qty:0,unit:'unidades',notes:'',deadline:'',sentAt:null};
+  S.providers=[
+    { id:0, name:'Tu Empresa',       email:'tu@correo.com',               status:'pending', price:null, days:null, color:'#c0440a' },
+    { id:1, name:'Industrial Norte', email:'ventas@industrialnorte.cl',   status:'pending', price:null, days:null, color:'#f0a500' },
+    { id:2, name:'Logística Sur',    email:'contacto@logisticasur.com',   status:'pending', price:null, days:null, color:'#4a7fa5' },
+  ];
+  S.selProv=null;
+  if(S.chart){S.chart.destroy();S.chart=null;}
+  document.getElementById('admin-alert').classList.remove('show');
+  document.getElementById('btn-send').disabled=false;
+  document.getElementById('rfq-preview').style.display='none';
+  document.getElementById('f-product').value='Tornillos hexagonales M8 × 30mm AISI 304';
+  document.getElementById('f-qty').value='5000';
+  document.getElementById('f-notes').value='Acero inoxidable AISI 304. Entrega DAP en Planta, Región Metropolitana. Se exige certificado de calidad y hoja de seguridad. Factura neta.';
+  const d=new Date(); d.setDate(d.getDate()+7);
+  document.getElementById('f-deadline').value=d.toISOString().split('T')[0];
+  rebuildTags(); updateProvCount();
+  toast('SISTEMA REINICIADO · DEMO LISTA');
+}
+
+/* ════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════ */
+function fmtDate(s) {
+  if(!s) return '—';
+  const[y,m,d]=s.split('-');
+  return `${parseInt(d)}/${parseInt(m)}/${y}`;
+}
+
+let toastT;
+function toast(msg, warn=false) {
+  const el=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  el.className=warn?'warn':'';
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),4000);
+}
+</script>
+</body>
+</html>
